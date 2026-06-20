@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Momentum Quest">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="color-scheme" content="dark light">
+<title>Momentum Quest</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* ===== SECTION: TOKENS ===== */
+:root{
+  --midnight:#1a1a2e;
+  --indigo:#2d2b55;
+  --coral:#ff6b6b;
+  --violet:#7c5cbf;
+  --amber:#ffa94d;
+  --mint:#6bcb77;
+  --cream:#fef9f0;
+  --lavender:#a8a8c8;
+  --bg:var(--midnight);
+  --surface:var(--indigo);
+  --text:var(--cream);
+  --text-secondary:var(--lavender);
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+  --r-card:16px;
+  --r-pill:24px;
+  --r-btn:12px;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#fafaf8; --surface:#ffffff; --text:#1a1a2e; --text-secondary:#5a5a72; }
+}
+html.theme-dark{ --bg:var(--midnight); --surface:var(--indigo); --text:var(--cream); --text-secondary:var(--lavender); }
+html.theme-light{ --bg:#fafaf8; --surface:#ffffff; --text:#1a1a2e; --text-secondary:#5a5a72; }
+
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; padding:0; height:100%; background:var(--bg); }
+body{
+  font-family:-apple-system, system-ui, BlinkMacSystemFont, sans-serif;
+  color:var(--text);
+  overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+#app{ position:fixed; inset:0; display:flex; flex-direction:column; background:var(--bg); }
+#screen{
+  flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:calc(var(--safe-t) + 16px) calc(var(--safe-r) + 16px) 16px calc(var(--safe-l) + 16px);
+}
+h1,h2,h3,p{ margin:0; }
+button,input,textarea{ font-family:inherit; }
+input,textarea{ outline:none; }
+button{ border:none; background:none; color:inherit; cursor:pointer; }
+button:active{ transform:scale(.95); }
+button, a.tap{ transition:transform 150ms var(--ease); }
+.label{ font-size:12px; font-weight:500; letter-spacing:.5px; text-transform:uppercase; color:var(--text-secondary); }
+.display{ font-size:28px; font-weight:700; letter-spacing:-.5px; }
+.body-text{ font-size:16px; font-weight:400; line-height:1.6; }
+
+.card{ background:var(--surface); border-radius:var(--r-card); padding:16px; }
+.btn-primary{
+  min-height:56px; border-radius:var(--r-pill); background:var(--coral); color:#fff;
+  font-size:17px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px;
+  width:100%; box-shadow:0 8px 24px -8px rgba(255,107,107,.5);
+}
+.btn-secondary{
+  min-height:44px; border-radius:var(--r-btn); background:var(--surface); color:var(--text);
+  font-size:15px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.tap-target{ min-width:44px; min-height:44px; display:flex; align-items:center; justify-content:center; }
+
+/* ===== SECTION: TAB BAR ===== */
+#tab-bar{
+  display:flex; background:var(--surface); padding:8px calc(var(--safe-r) + 8px) calc(var(--safe-b) + 8px) calc(var(--safe-l) + 8px);
+  border-top:1px solid rgba(168,168,200,.12);
+}
+.tab-btn{
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 0;
+  min-height:44px; color:var(--text-secondary);
+}
+.tab-btn.active{ color:var(--coral); }
+.tab-btn svg{ width:22px; height:22px; }
+.tab-btn span{ font-size:11px; font-weight:600; }
+
+/* ===== SECTION: FAB ===== */
+#fab{
+  position:absolute; right:calc(var(--safe-r) + 16px); bottom:calc(72px + var(--safe-b) + 16px);
+  width:52px; height:52px; border-radius:50%; background:var(--violet); color:#fff;
+  display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px -6px rgba(124,92,191,.6);
+  z-index:20;
+}
+#fab svg{ width:24px; height:24px; }
+#settings-btn{
+  position:absolute; top:calc(var(--safe-t) + 12px); right:calc(var(--safe-r) + 12px);
+  width:40px; height:40px; border-radius:50%; background:rgba(168,168,200,.14);
+  display:flex; align-items:center; justify-content:center; z-index:15;
+}
+#fab .badge{
+  position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; border-radius:9px; background:var(--amber);
+  color:#1a1a2e; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; padding:0 4px;
+}
+
+/* ===== SECTION: OVERLAY ROOT (full-screen takeovers) ===== */
+#overlay-root{
+  position:fixed; inset:0; z-index:50; background:var(--bg);
+  padding:calc(var(--safe-t) + 16px) calc(var(--safe-r) + 16px) calc(var(--safe-b) + 16px) calc(var(--safe-l) + 16px);
+  display:none; flex-direction:column;
+}
+#overlay-root.show{ display:flex; }
+
+/* ===== SECTION: ANIMATIONS ===== */
+@keyframes float{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-4px); } }
+.companion-idle{ animation:float 3s ease-in-out infinite; }
+@keyframes breathe{ 0%,100%{ transform:scale(.85); opacity:.4; } 50%{ transform:scale(1); opacity:1; } }
+.breathing-ring{ animation:breathe 4s ease-in-out infinite; }
+@keyframes burst{ 0%{ transform:scale(.2); opacity:1; } 100%{ transform:scale(2.2); opacity:0; } }
+.celebrate-burst{ animation:burst 600ms var(--ease) forwards; }
+@media (prefers-reduced-motion: reduce){
+  .companion-idle, .breathing-ring{ animation:none; }
+}
+html.reduced-motion .companion-idle, html.reduced-motion .breathing-ring{ animation:none; }
+html.reduced-motion .celebrate-burst{ animation:fade-only 300ms ease-out forwards; }
+@keyframes fade-only{ from{ opacity:1; } to{ opacity:0; } }
+
+/* ===== SECTION: TOAST ===== */
+#toast-root{ position:fixed; top:calc(var(--safe-t) + 8px); left:0; right:0; z-index:60; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none; }
+.toast{ background:var(--surface); color:var(--text); padding:10px 18px; border-radius:var(--r-pill); font-size:14px; font-weight:600; box-shadow:0 8px 20px -6px rgba(0,0,0,.4); }
+
+/* ===== STAGE B STYLES ===== */
+.home-header{ display:flex; flex-direction:column; align-items:center; gap:8px; padding:8px 0 20px; text-align:center; }
+.companion-art{ display:block; }
+.companion-art.react-bounce{ animation:bounce-react 500ms var(--ease); }
+.companion-art.react-grow{ animation:grow-react 700ms var(--ease); }
+@keyframes bounce-react{ 0%{ transform:scale(1); } 30%{ transform:scale(1.25) translateY(-10px); } 60%{ transform:scale(.95); } 100%{ transform:scale(1); } }
+@keyframes grow-react{ 0%{ transform:scale(1); } 50%{ transform:scale(1.35); } 100%{ transform:scale(1); } }
+.momentum-label{ font-size:15px; font-weight:700; color:var(--amber); }
+.momentum-track{ width:100%; max-width:260px; height:8px; border-radius:4px; background:rgba(168,168,200,.18); overflow:hidden; }
+.momentum-fill{ height:100%; border-radius:4px; background:linear-gradient(90deg,var(--amber),var(--coral)); transition:width 400ms var(--ease); }
+.greeting{ font-size:14px; color:var(--text-secondary); }
+.engagement-bar{ display:flex; gap:5px; margin-top:6px; }
+.engagement-cell{ width:22px; height:22px; border-radius:6px; background:rgba(168,168,200,.18); }
+.engagement-cell.active{ background:var(--amber); }
+.engagement-cell.today{ box-shadow:0 0 0 2px var(--coral) inset; }
+
+.section-label{ margin:18px 0 8px; display:block; }
+.mission-card{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.mission-card .domain-dot{ width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; }
+.mission-title{ font-size:16px; font-weight:600; }
+.mission-tiny{ font-size:13px; color:var(--text-secondary); margin-top:2px; }
+.mission-tiny.hidden-tiny{ display:none; }
+.mission-do-btn{ min-width:64px; min-height:44px; border-radius:var(--r-pill); background:var(--mint); color:#1a1a2e; font-weight:700; font-size:14px; padding:0 14px; white-space:nowrap; }
+.mission-card.done{ opacity:.55; }
+.mission-card.done .mission-title{ text-decoration:line-through; }
+
+.tiny-win-wrap{ margin:18px 0; }
+.secondary-row{ display:flex; gap:10px; margin-top:14px; }
+.secondary-row .btn-secondary{ flex:1; }
+.chip-row{ display:flex; gap:8px; margin-top:10px; justify-content:center; flex-wrap:wrap; }
+.chip-btn{ padding:8px 14px; border-radius:var(--r-pill); background:rgba(168,168,200,.14); color:var(--text-secondary); font-size:13px; font-weight:600; min-height:36px; display:flex; align-items:center; gap:6px; }
+
+.domain-bars{ display:flex; gap:8px; margin-top:20px; }
+.domain-bar-item{ flex:1; text-align:center; }
+.domain-bar-track{ height:6px; border-radius:3px; background:rgba(168,168,200,.18); margin-top:6px; overflow:hidden; }
+.domain-bar-fill{ height:100%; border-radius:3px; }
+.domain-bar-label{ font-size:11px; font-weight:600; color:var(--text-secondary); margin-top:4px; display:block; }
+
+.overlay-close{ position:absolute; top:calc(var(--safe-t) + 12px); right:calc(var(--safe-r) + 12px); width:36px; height:36px; border-radius:50%; background:rgba(168,168,200,.14); display:flex; align-items:center; justify-content:center; z-index:5; }
+.overlay-title{ font-size:22px; font-weight:700; text-align:center; margin:24px 0 8px; }
+.overlay-sub{ font-size:15px; color:var(--text-secondary); text-align:center; margin-bottom:24px; }
+.energy-grid{ display:flex; flex-direction:column; gap:12px; flex:1; justify-content:center; }
+.energy-card{ display:flex; align-items:center; gap:14px; padding:18px; border-radius:var(--r-card); background:var(--surface); min-height:64px; }
+.energy-card .e-emoji{ font-size:32px; }
+.energy-card .e-label{ font-size:17px; font-weight:700; }
+
+.tile-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.tile-btn{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:18px 8px; border-radius:var(--r-card); background:var(--surface); min-height:80px; font-size:14px; font-weight:600; }
+.tile-btn .t-emoji{ font-size:26px; }
+
+.celebrate-wrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; position:relative; }
+.burst-circle{ width:160px; height:160px; border-radius:50%; position:absolute; }
+.celebrate-text{ font-size:20px; font-weight:700; text-align:center; z-index:1; }
+.celebrate-xp{ font-size:15px; color:var(--amber); font-weight:700; z-index:1; }
+
+.focus-setup-opts{ display:flex; gap:10px; justify-content:center; margin-bottom:24px; flex-wrap:wrap; }
+.dur-btn{ padding:14px 18px; border-radius:var(--r-btn); background:var(--surface); font-weight:700; font-size:15px; min-height:48px; }
+.dur-btn.selected{ background:var(--violet); color:#fff; }
+.focus-running{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px; }
+.ring-wrap{ width:220px; height:220px; border-radius:50%; border:3px solid var(--violet); display:flex; align-items:center; justify-content:center; }
+.ring-inner{ width:180px; height:180px; border-radius:50%; background:radial-gradient(circle,rgba(124,92,191,.35),transparent 70%); }
+#focus-countdown{ font-size:48px; font-weight:700; }
+.focus-hint{ font-size:15px; color:var(--text-secondary); text-align:center; max-width:280px; }
+
+.rescue-step{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; text-align:center; }
+.rescue-msg{ font-size:20px; font-weight:600; line-height:1.5; max-width:300px; }
+/* ===== STAGE C STYLES ===== */
+.heatmap-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.heat-cell{ aspect-ratio:1; border-radius:3px; background:var(--amber); }
+.achv-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.achv-tile{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:16px 8px; border-radius:var(--r-card); background:var(--surface); min-height:80px; font-size:13px; font-weight:600; text-align:center; }
+.insight-row{ display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; }
+.insight-row:last-child{ margin-bottom:0; }
+.insight-dot{ width:6px; height:6px; border-radius:50%; background:var(--amber); margin-top:7px; flex-shrink:0; }
+/* ===== STAGE D STYLES ===== */
+/* ===== STAGE E STYLES ===== */
+.settings-section{ display:flex; flex-direction:column; gap:0; }
+.settings-section .secondary-row .btn-secondary{ font-size:13px; padding:0 6px; }
+.toggle-row{ display:flex; align-items:center; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen"></div>
+  <button id="fab" data-action="open-capture" aria-label="Quick capture">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+  <button id="settings-btn" data-action="open-settings" aria-label="Settings">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+  <nav id="tab-bar">
+    <button class="tab-btn active" data-action="set-tab" data-tab="home" aria-label="Home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="tab-btn" data-action="set-tab" data-tab="progress" aria-label="Progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
+      <span>Progress</span>
+    </button>
+    <button class="tab-btn" data-action="set-tab" data-tab="inbox" aria-label="Inbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7L5.5 5z"/></svg>
+      <span>Inbox</span>
+    </button>
+  </nav>
+</div>
+<div id="overlay-root"></div>
+<div id="toast-root"></div>
+
+<script>
+(function(){
+'use strict';
+
+// ===== SECTION: CONSTANTS =====
+const DB_NAME='momentumQuestDB', DB_VERSION=1;
+const DOMAINS=['work','health','family','venture'];
+const DOMAIN_LABEL_DEFAULTS={work:'Work',health:'Health',family:'Family',venture:'Venture'};
+const DOMAIN_COLORS={work:'#7c5cbf',health:'#6bcb77',family:'#ffa94d',venture:'#ff6b6b'};
+
+const ENERGY_LEVELS=[
+  {key:'high',emoji:'🔥',label:'High Energy'},
+  {key:'good',emoji:'✨',label:'Good Energy'},
+  {key:'average',emoji:'🌤',label:'Average Energy'},
+  {key:'low',emoji:'🌧',label:'Low Energy'},
+  {key:'survival',emoji:'🆘',label:'Survival Mode'},
+];
+
+const XP={tinyWin:10,missionTiny:15,missionFull:25,focusPerMin:1,rescue:10,recovery:50,bossStage:20,bossFinal:40,bodyDouble:10,checkin:5,reflection:5,randomAction:8};
+const MOMENTUM_DELTA={tinyWin:3,missionFull:5,missionTiny:4,focusSession:4,rescue:3,recovery:15,checkin:2,bossStage:5,bossFinal:8,reflection:2,bodyDouble:4,randomAction:3};
+const MOMENTUM_BANDS=[{max:9,label:'Starting'},{max:24,label:'Warming Up'},{max:44,label:'Moving'},{max:64,label:'Building Speed'},{max:84,label:'Strong Momentum'},{max:100,label:'Unstoppable'}];
+const COMPANION_STAGES=[{max:4,name:'Tiny Spark'},{max:9,name:'Glowing Ember'},{max:19,name:'Rising Flame'},{max:34,name:'Steady Fire'},{max:49,name:'Blazing Force'},{max:Infinity,name:'The Momentum'}];
+
+const ACHIEVEMENTS=[
+  {key:'firstSpark',label:'First Spark'},
+  {key:'comebackKid',label:'Comeback Kid'},
+  {key:'bossSlayer',label:'Boss Slayer'},
+  {key:'tinyButMighty',label:'Tiny but Mighty'},
+  {key:'focusWarrior',label:'Focus Warrior'},
+  {key:'allDomains',label:'All Domains'},
+  {key:'recoveryHero',label:'Recovery Hero'},
+  {key:'momentumBuilder',label:'Momentum Builder'},
+];
+
+const MISSION_BANK={
+  high:[
+    {domain:'work',title:'25-min focus sprint',tinyVersion:'Open your laptop and look at one task',xpReward:XP.missionFull},
+    {domain:'health',title:'Full workout session',tinyVersion:'Put on workout clothes',xpReward:XP.missionFull},
+    {domain:'venture',title:'Work on your venture for 25 min',tinyVersion:'Open your venture notes',xpReward:XP.missionFull},
+    {domain:'family',title:'Plan something fun together',tinyVersion:'Send one text to a family member',xpReward:XP.missionFull},
+  ],
+  good:[
+    {domain:'work',title:'Tackle one real task',tinyVersion:'Write down what the task is',xpReward:XP.missionFull},
+    {domain:'health',title:'15-min walk or movement',tinyVersion:'Stretch for 1 minute',xpReward:XP.missionFull},
+    {domain:'family',title:'Have a real conversation',tinyVersion:'Send a quick check-in message',xpReward:XP.missionFull},
+    {domain:'venture',title:'Make progress on your idea',tinyVersion:'Jot down one idea',xpReward:XP.missionFull},
+  ],
+  average:[
+    {domain:'health',title:'Drink a glass of water',tinyVersion:'Fill up a glass',xpReward:XP.missionTiny},
+    {domain:'work',title:'Reply to one message',tinyVersion:'Open your inbox',xpReward:XP.missionTiny},
+    {domain:'family',title:'Say hi to someone you love',tinyVersion:'Think of who to text',xpReward:XP.missionTiny},
+    {domain:'venture',title:'Look at your venture for 5 min',tinyVersion:'Open the file',xpReward:XP.missionTiny},
+  ],
+  low:[
+    {domain:'health',title:'Drink some water',tinyVersion:'Take one sip',xpReward:XP.missionTiny},
+    {domain:'health',title:'Walk for 2 minutes',tinyVersion:'Stand up',xpReward:XP.missionTiny},
+    {domain:'work',title:'Reply to one message',tinyVersion:'Open the app',xpReward:XP.missionTiny},
+    {domain:'family',title:'Send one kind text',tinyVersion:'Open your messages',xpReward:XP.missionTiny},
+  ],
+  survival:[
+    {domain:'health',title:'Take a shower',tinyVersion:'Turn on the water',xpReward:XP.missionTiny},
+    {domain:'health',title:'Take your medication',tinyVersion:'Find your medication',xpReward:XP.missionTiny},
+    {domain:'work',title:'Open your laptop',tinyVersion:'Just look at it',xpReward:XP.missionTiny},
+    {domain:'health',title:'Stand outside for a moment',tinyVersion:'Open the door',xpReward:XP.missionTiny},
+  ],
+};
+const MISSION_COUNT={high:3,good:3,average:2,low:2,survival:1};
+
+const RESCUE_ACTIONS=[
+  {key:'water',label:'Drink water',domain:'health',emoji:'💧'},
+  {key:'stand',label:'Stand up',domain:'health',emoji:'🧍'},
+  {key:'laptop',label:'Open laptop',domain:'work',emoji:'💻'},
+  {key:'word',label:'Write one word',domain:'venture',emoji:'✏️'},
+  {key:'outside',label:'Step outside',domain:'health',emoji:'🚪'},
+  {key:'meds',label:'Take medication',domain:'health',emoji:'💊'},
+];
+
+const RANDOM_ACTIONS=[
+  {domain:'health',label:'Drink a glass of water'},
+  {domain:'health',label:'Walk to the window and look outside'},
+  {domain:'venture',label:'Write one sentence about your venture idea'},
+  {domain:'family',label:'Text someone you have been meaning to reach'},
+  {domain:'work',label:'Open the one file you have been avoiding'},
+  {domain:'health',label:'Take 3 deep breaths'},
+  {domain:'family',label:'Say something kind out loud'},
+  {domain:'venture',label:'Look at your venture notes for 30 seconds'},
+];
+
+const TINY_WIN_TILES=[
+  {key:'worked',label:'Worked',domain:'work',emoji:'💼'},
+  {key:'exercised',label:'Exercised',domain:'health',emoji:'🏃'},
+  {key:'focused',label:'Focused',domain:'work',emoji:'🎯'},
+  {key:'learned',label:'Learned',domain:'work',emoji:'📚'},
+  {key:'family',label:'Family',domain:'family',emoji:'❤️'},
+  {key:'venture',label:'Venture',domain:'venture',emoji:'🚀'},
+  {key:'selfcare',label:'Self Care',domain:'health',emoji:'🌿'},
+  {key:'custom',label:'Custom',domain:null,emoji:'✨'},
+];
+
+const FOCUS_DURATIONS=[5,10,15,25];
+const REFLECTION_HELPERS=['Exercise','Sleep','Music','Focus Session','Family Time','Nature','Medication','Learning','Good Food','Rest'];
+const WHEEL_SEGMENTS=['work','health','family','venture','surprise'];
+const WHEEL_COLORS={work:DOMAIN_COLORS.work,health:DOMAIN_COLORS.health,family:DOMAIN_COLORS.family,venture:DOMAIN_COLORS.venture,surprise:'#ffd166'};
+const CAPTURE_TAGS=['idea','task','remember','vent'];
+
+// ===== SECTION: UTILS =====
+function clamp(n,min,max){ return Math.max(min,Math.min(max,n)); }
+function todayStr(d){ d=d||new Date(); const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0'); return y+'-'+m+'-'+day; }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function momentumLabel(score){ for(const b of MOMENTUM_BANDS) if(score<=b.max) return b.label; return 'Unstoppable'; }
+function companionInfo(totalXP){
+  const level=Math.floor(totalXP/100)+1;
+  let name='The Momentum';
+  for(const st of COMPANION_STAGES){ if(level<=st.max){ name=st.name; break; } }
+  return { level, name, xpToNext:100-(totalXP%100), xpIntoLevel:totalXP%100 };
+}
+
+// ===== SECTION: DB =====
+const DB=(function(){
+  let dbPromise=null;
+  function open(){
+    if(dbPromise) return dbPromise;
+    dbPromise=new Promise((resolve,reject)=>{
+      const req=indexedDB.open(DB_NAME,DB_VERSION);
+      req.onupgradeneeded=(e)=>{
+        const db=e.target.result;
+        if(!db.objectStoreNames.contains('profile')) db.createObjectStore('profile',{keyPath:'id'});
+        if(!db.objectStoreNames.contains('companionState')) db.createObjectStore('companionState',{keyPath:'id'});
+        if(!db.objectStoreNames.contains('domainXP')) db.createObjectStore('domainXP',{keyPath:'id'});
+        if(!db.objectStoreNames.contains('momentumState')) db.createObjectStore('momentumState',{keyPath:'id'});
+        if(!db.objectStoreNames.contains('energyLog')) db.createObjectStore('energyLog',{keyPath:'date'});
+        if(!db.objectStoreNames.contains('missions')){ const s=db.createObjectStore('missions',{keyPath:'id'}); s.createIndex('date','date'); }
+        if(!db.objectStoreNames.contains('events')){ const s=db.createObjectStore('events',{keyPath:'id',autoIncrement:true}); s.createIndex('date','date'); s.createIndex('domain','domain'); s.createIndex('type','type'); }
+        if(!db.objectStoreNames.contains('bossBattles')) db.createObjectStore('bossBattles',{keyPath:'id'});
+        if(!db.objectStoreNames.contains('achievements')) db.createObjectStore('achievements',{keyPath:'key'});
+        if(!db.objectStoreNames.contains('reflections')) db.createObjectStore('reflections',{keyPath:'date'});
+        if(!db.objectStoreNames.contains('inbox')) db.createObjectStore('inbox',{keyPath:'id'});
+      };
+      req.onsuccess=(e)=>resolve(e.target.result);
+      req.onerror=(e)=>reject(e.target.error);
+    });
+    return dbPromise;
+  }
+  function reqP(req){ return new Promise((resolve,reject)=>{ req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error); }); }
+  async function tx(storeNames,mode,fn){
+    const db=await open();
+    return new Promise((resolve,reject)=>{
+      const t=db.transaction(storeNames,mode);
+      const names=Array.isArray(storeNames)?storeNames:[storeNames];
+      const stores={}; names.forEach(n=>stores[n]=t.objectStore(n));
+      let result;
+      try{ const r=fn(stores); if(r&&r.then) r.then(v=>result=v).catch(reject); else result=r; }catch(err){ reject(err); }
+      t.oncomplete=()=>resolve(result);
+      t.onerror=(e)=>reject(e.target.error);
+      t.onabort=(e)=>reject(e.target.error);
+    });
+  }
+  async function get(store,key){ return tx(store,'readonly',s=>reqP(s[store].get(key))); }
+  async function getAll(store){ return tx(store,'readonly',s=>reqP(s[store].getAll())); }
+  async function getAllByIndex(store,index,value){ return tx(store,'readonly',s=>reqP(s[store].index(index).getAll(value))); }
+  async function put(store,value){ return tx(store,'readwrite',s=>reqP(s[store].put(value))); }
+  async function del(store,key){ return tx(store,'readwrite',s=>reqP(s[store].delete(key))); }
+  return { open, get, getAll, getAllByIndex, put, del, tx, reqP };
+})();
+
+// ===== SECTION: DOMAIN LOGIC =====
+function computeDecayedScore(mo,now){
+  now=now||Date.now();
+  const hoursSinceActivity=(now-mo.lastActivityAt)/36e5;
+  if(hoursSinceActivity<=48) return {score:mo.score,lastDecayCheckAt:now};
+  const graceEnd=mo.lastActivityAt+48*36e5;
+  const daysSinceGrace=Math.floor((now-graceEnd)/(24*36e5));
+  const daysAlreadyApplied=mo.lastDecayCheckAt>graceEnd?Math.floor((mo.lastDecayCheckAt-graceEnd)/(24*36e5)):0;
+  const newDecayDays=Math.max(0,daysSinceGrace-daysAlreadyApplied);
+  return { score:clamp(mo.score-newDecayDays,0,100), lastDecayCheckAt:now };
+}
+
+async function recordEvent(opts){
+  const type=opts.type, domain=opts.domain||null, label=opts.label||'', xpAwarded=opts.xpAwarded||0,
+    momentumDelta=opts.momentumDelta||0, meta=opts.meta||{};
+  const now=Date.now(), date=todayStr();
+  const result=await DB.tx(['companionState','domainXP','momentumState','events'],'readwrite',(s)=>{
+    return new Promise((resolve)=>{
+      const reqC=s.companionState.get('companion');
+      reqC.onsuccess=()=>{
+        const comp=reqC.result||{id:'companion',totalXP:0};
+        comp.totalXP+=xpAwarded;
+        s.companionState.put(comp);
+        const reqD=s.domainXP.get('domainXP');
+        reqD.onsuccess=()=>{
+          const dx=reqD.result||{id:'domainXP',work:0,health:0,family:0,venture:0};
+          if(domain && dx[domain]!=null) dx[domain]+=xpAwarded;
+          s.domainXP.put(dx);
+          const reqM=s.momentumState.get('momentum');
+          reqM.onsuccess=()=>{
+            const mo=reqM.result||{id:'momentum',score:0,lastActivityAt:now,lastDecayCheckAt:now};
+            mo.score=clamp(mo.score+momentumDelta,0,100);
+            mo.lastActivityAt=now; mo.lastDecayCheckAt=now;
+            s.momentumState.put(mo);
+            s.events.add({type,domain,label,xpAwarded,timestamp:now,date,meta});
+            resolve({comp,dx,mo});
+          };
+        };
+      };
+    });
+  });
+  state.companion=result.comp; state.domainXP=result.dx; state.momentum=result.mo;
+  return result;
+}
+
+async function checkAchievements(){
+  const unlocked=await DB.getAll('achievements');
+  const have=new Set(unlocked.map(a=>a.key));
+  const events=await DB.getAll('events');
+  const newlyUnlocked=[];
+  function unlock(key){ if(!have.has(key)){ newlyUnlocked.push(key); have.add(key); } }
+
+  if(events.some(e=>e.type==='tinyWin')) unlock('firstSpark');
+  if(events.filter(e=>e.meta&&e.meta.tiny).length>=10) unlock('tinyButMighty');
+  if(events.filter(e=>e.type==='focusSession').filter(e=>Date.now()-e.timestamp<=7*24*36e5).length>=5) unlock('focusWarrior');
+  if((state.bossBattles||[]).some(b=>b.completed)) unlock('bossSlayer');
+  if(events.filter(e=>e.type==='rescue').length>=3) unlock('recoveryHero');
+  if(events.some(e=>e.type==='recovery' && e.meta && e.meta.gapDays>=3)) unlock('comebackKid');
+  if(momentumLabel(state.momentum.score)==='Building Speed'||momentumLabel(state.momentum.score)==='Strong Momentum'||momentumLabel(state.momentum.score)==='Unstoppable') unlock('momentumBuilder');
+  const todayEvents=events.filter(e=>e.date===todayStr());
+  const todayDomains=new Set(todayEvents.map(e=>e.domain).filter(Boolean));
+  if(DOMAINS.every(d=>todayDomains.has(d))) unlock('allDomains');
+
+  for(const key of newlyUnlocked){
+    const def=ACHIEVEMENTS.find(a=>a.key===key);
+    await DB.put('achievements',{key,label:def.label,unlockedAt:Date.now()});
+  }
+  if(newlyUnlocked.length){ state.achievements=await DB.getAll('achievements'); }
+  return newlyUnlocked;
+}
+
+async function get7DayEngagement(){
+  const days=[];
+  for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push(todayStr(d)); }
+  const events=await DB.getAll('events');
+  const activeDates=new Set(events.map(e=>e.date));
+  return days.map(d=>({date:d,active:activeDates.has(d),today:d===todayStr()}));
+}
+
+function leastActiveDomain(domainXP){
+  return DOMAINS.slice().sort((a,b)=>(domainXP[a]||0)-(domainXP[b]||0))[0];
+}
+
+const MomentumAI={
+  async generateMissions(energyState,domainXP){
+    const bank=MISSION_BANK[energyState]||MISSION_BANK.average;
+    const calibration=(state.profile&&state.profile.settings.energyCalibration)||0;
+    const count=clamp((MISSION_COUNT[energyState]||2)+calibration,1,4);
+    const order=DOMAINS.slice().sort((a,b)=>(domainXP[a]||0)-(domainXP[b]||0));
+    const picked=[];
+    for(const d of order){ const m=bank.find(x=>x.domain===d); if(m&&picked.indexOf(m)===-1) picked.push(m); if(picked.length>=count) break; }
+    for(const m of bank){ if(picked.length>=count) break; if(picked.indexOf(m)===-1) picked.push(m); }
+    return picked.slice(0,count).map(m=>({ id:uid(), date:todayStr(), domain:m.domain, title:m.title, tinyVersion:m.tinyVersion, energyRequired:energyState, xpReward:m.xpReward, status:'open' }));
+  },
+  async suggestRescueAction(energyState,domainXP,exclude){
+    let pool=RANDOM_ACTIONS;
+    if(domainXP){ const lad=leastActiveDomain(domainXP); const weighted=pool.filter(a=>a.domain===lad); if(weighted.length) pool=weighted.concat(pool); }
+    if(exclude) pool=pool.filter(a=>a.label!==exclude) ;
+    if(!pool.length) pool=RANDOM_ACTIONS;
+    return pool[Math.floor(Math.random()*pool.length)];
+  },
+  async generateWeeklyInsight(){ return computeWeeklyInsights(); },
+  async breakdownBossBattle(title,domain){ return defaultBossStages(title,domain); },
+};
+
+async function getRecentEvents(days){
+  const cutoff=Date.now()-days*24*36e5;
+  const all=await DB.getAll('events');
+  return all.filter(e=>e.timestamp>=cutoff);
+}
+
+async function computeWeeklyInsights(){
+  const events=await getRecentEvents(7);
+  if(events.length<5) return ['Keep going — insights show up after a few days of activity.'];
+  const insights=[];
+  const morning=events.filter(e=>new Date(e.timestamp).getHours()<12).length;
+  if(morning/events.length>=0.55) insights.push('Your strongest time is mornings — '+Math.round(morning/events.length*100)+'% of your activity happens before noon.');
+  const byDomain={work:0,health:0,family:0,venture:0};
+  events.forEach(e=>{ if(e.domain&&byDomain[e.domain]!=null) byDomain[e.domain]+=e.xpAwarded||0; });
+  const topDomain=DOMAINS.slice().sort((a,b)=>byDomain[b]-byDomain[a])[0];
+  if(byDomain[topDomain]>0) insights.push((state.profile.settings.domainLabels[topDomain])+' carried your momentum this week.');
+  const byDateDomains={};
+  events.forEach(e=>{ if(!e.domain) return; (byDateDomains[e.date]=byDateDomains[e.date]||new Set()).add(e.domain); });
+  const allDomainDays=Object.values(byDateDomains).filter(s=>DOMAINS.every(d=>s.has(d))).length;
+  if(allDomainDays>0) insights.push('You hit all 4 domains in one day '+allDomainDays+' time'+(allDomainDays>1?'s':'')+' this week. That\'s rare.');
+  if(!insights.length) insights.push('You showed up this week. That\'s the whole game.');
+  return insights;
+}
+
+async function getHeatmapData(weeks){
+  weeks=weeks||8;
+  const totalDays=weeks*7;
+  const events=await DB.getAll('events');
+  const counts={};
+  events.forEach(e=>{ counts[e.date]=(counts[e.date]||0)+1; });
+  const cells=[];
+  for(let i=totalDays-1;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const ds=todayStr(d); cells.push({date:ds,count:counts[ds]||0}); }
+  return cells;
+}
+
+function defaultBossStages(title,domain){
+  return [
+    {name:'Get started',tinyVersion:'Open the file or notes for "'+title+'"',done:false},
+    {name:'Make real progress',tinyVersion:'Spend 5 minutes on the next piece',done:false},
+    {name:'Push through the middle',tinyVersion:'Look at what is left and pick one thing',done:false},
+    {name:'Finish it',tinyVersion:'Do the last small thing',done:false},
+  ];
+}
+
+// ===== SECTION: STATE =====
+let state={
+  profile:null, companion:null, domainXP:null, momentum:null,
+  energyToday:null, missionsToday:[], achievements:[], inbox:[], bossBattles:[],
+  activeTab:'home', overlay:null, overlayData:{}, ui:{},
+};
+
+function render(){
+  if(state.overlay){ renderOverlay(); document.getElementById('overlay-root').classList.add('show'); return; }
+  document.getElementById('overlay-root').classList.remove('show');
+  document.getElementById('overlay-root').innerHTML='';
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===state.activeTab));
+  const fab=document.getElementById('fab');
+  fab.style.display = state.activeTab==='inbox' ? 'none' : 'flex';
+  document.getElementById('settings-btn').style.display = state.activeTab==='home' ? 'flex' : 'none';
+  const unprocessedCount=(state.inbox||[]).filter(i=>!i.processed).length;
+  let badge=fab.querySelector('.badge');
+  if(unprocessedCount>0){
+    if(!badge){ badge=document.createElement('span'); badge.className='badge'; fab.appendChild(badge); }
+    badge.textContent=unprocessedCount;
+  } else if(badge){ badge.remove(); }
+  const screen=document.getElementById('screen');
+  if(state.activeTab==='home'){ screen.innerHTML=renderHome(); populateEngagementBar(); }
+  else if(state.activeTab==='progress'){ screen.innerHTML=renderProgress(); populateProgressExtras(); }
+  else if(state.activeTab==='inbox') screen.innerHTML=renderInbox();
+  screen.scrollTop=0;
+}
+
+async function populateEngagementBar(){
+  const el=document.getElementById('engagement-bar');
+  if(!el) return;
+  const days=await get7DayEngagement();
+  el.innerHTML=days.map(d=>'<div class="engagement-cell'+(d.active?' active':'')+(d.today?' today':'')+'"></div>').join('');
+}
+
+function closeBtn(action){
+  return '<button class="overlay-close tap-target" data-action="'+(action||'overlay-close')+'" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>';
+}
+function formatMMSS(sec){ sec=Math.max(0,sec); const m=Math.floor(sec/60),s=sec%60; return (m<10?'0':'')+m+':'+(s<10?'0':'')+s; }
+
+function renderOverlay(){
+  const map={
+    recovery:renderRecoveryOverlay, checkin:renderCheckinOverlay, tinywin:renderTinyWinOverlay,
+    celebrate:renderCelebrateOverlay, 'focus-setup':renderFocusSetupOverlay, 'focus-running':renderFocusRunningOverlay,
+    'focus-recap':renderFocusRecapOverlay, 'rescue-1':renderRescueStep1, 'rescue-2':renderRescueStep2,
+    'rescue-3':renderRescueStep3, 'random-action':renderRandomActionOverlay,
+    'reflection-1':renderReflection1Overlay, 'reflection-2':renderReflection2Overlay,
+    capture:renderCaptureOverlay, 'boss-create':renderBossCreateOverlay, 'boss-detail':renderBossDetailOverlay,
+    'bodydouble-setup':renderBodyDoubleSetupOverlay, 'bodydouble-running':renderBodyDoubleRunningOverlay,
+    wheel:renderWheelOverlay, settings:renderSettingsOverlay,
+    'reset-confirm-1':renderResetConfirm1, 'reset-confirm-2':renderResetConfirm2,
+  };
+  const fn=map[state.overlay];
+  document.getElementById('overlay-root').innerHTML=fn?fn():'<p class="body-text">...</p>';
+}
+
+function renderRecoveryOverlay(){
+  const name=state.profile.companionName||'Spark';
+  return '<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;overflow-y:auto">'+
+    renderCompanionSVG(companionInfo(state.companion.totalXP).level,{size:110})+
+    '<div class="overlay-title">Welcome back.</div>'+
+    '<div class="overlay-sub" style="margin-bottom:0">We continue from here.</div>'+
+    '<div class="body-text">'+escapeHtml(name)+' missed you.</div>'+
+    '<div class="celebrate-xp">+50 Recovery XP just for returning</div>'+
+    '<div class="body-text" style="margin-top:14px">What\'s one small thing you can do right now?</div>'+
+    '<div class="tile-grid" style="width:100%">'+
+      RESCUE_ACTIONS.slice(0,4).map(a=>'<button class="tile-btn" data-action="recovery-pick" data-domain="'+a.domain+'" data-label="'+escapeHtml(a.label)+'"><span class="t-emoji">'+a.emoji+'</span>'+escapeHtml(a.label)+'</button>').join('')+
+    '</div>'+
+    '<button class="chip-btn" data-action="recovery-skip" style="margin-top:4px">I\'ll do something later</button>'+
+  '</div>';
+}
+
+function renderCheckinOverlay(){
+  return '<div style="flex:1;display:flex;flex-direction:column;">'+
+    '<div class="overlay-title">How are you showing up today?</div>'+
+    '<div class="energy-grid">'+
+      ENERGY_LEVELS.map(e=>'<button class="energy-card tap-target" data-action="checkin-pick" data-level="'+e.key+'"><span class="e-emoji">'+e.emoji+'</span><span class="e-label">'+e.label+'</span></button>').join('')+
+    '</div>'+
+  '</div>';
+}
+
+function renderTinyWinOverlay(){
+  if(state.ui.tinyWinCustom){
+    return closeBtn()+'<div class="overlay-title">What did you do?</div>'+
+      '<div style="flex:1;display:flex;flex-direction:column;gap:14px;">'+
+      '<input id="tiny-custom-input" class="body-text" style="background:var(--surface);border-radius:var(--r-btn);padding:14px;border:none;color:var(--text)" placeholder="Type it here" value="'+escapeHtml(state.ui.tinyWinCustomText||'')+'">'+
+      '<div class="tile-grid">'+DOMAINS.map(d=>'<button class="tile-btn" data-action="tinywin-custom-domain" data-domain="'+d+'" style="'+(state.ui.tinyWinCustomDomain===d?'outline:2px solid var(--coral)':'')+'">'+escapeHtml(state.profile.settings.domainLabels[d])+'</button>').join('')+'</div>'+
+      '<button class="btn-primary" data-action="tinywin-custom-submit">Log it</button>'+
+      '</div>';
+  }
+  return closeBtn()+'<div class="overlay-title">What did you just do?</div>'+
+    '<div class="tile-grid" style="flex:1;align-content:center">'+
+    TINY_WIN_TILES.map(t=>'<button class="tile-btn" data-action="tinywin-pick" data-domain="'+(t.domain||'')+'" data-label="'+escapeHtml(t.label)+'"><span class="t-emoji">'+t.emoji+'</span>'+escapeHtml(t.label)+'</button>').join('')+
+    '</div>';
+}
+
+function renderCelebrateOverlay(){
+  const d=state.overlayData||{};
+  const color=d.domain?DOMAIN_COLORS[d.domain]:'var(--coral)';
+  return '<div class="celebrate-wrap">'+
+    '<div class="burst-circle celebrate-burst" style="background:'+color+'"></div>'+
+    '<div class="celebrate-text">'+escapeHtml(d.message||'You did something.')+'</div>'+
+    '<div class="celebrate-xp">+'+(d.xp||0)+' XP</div>'+
+  '</div>';
+}
+
+function renderFocusSetupOverlay(){
+  const dur=state.ui.focusDuration||25;
+  const dom=state.ui.focusDomain||null;
+  return closeBtn()+'<div class="overlay-title">Focus Sprint</div>'+
+    '<div class="overlay-sub">Pick a length and a domain.</div>'+
+    '<div class="focus-setup-opts">'+FOCUS_DURATIONS.map(m=>'<button class="dur-btn'+(m===dur?' selected':'')+'" data-action="focus-pick-duration" data-min="'+m+'">'+m+' min</button>').join('')+'</div>'+
+    '<div class="tile-grid">'+DOMAINS.map(d=>'<button class="tile-btn" data-action="focus-pick-domain" data-domain="'+d+'" style="'+(dom===d?'outline:2px solid var(--violet)':'')+'">'+escapeHtml(state.profile.settings.domainLabels[d])+'</button>').join('')+'</div>'+
+    '<button class="btn-primary" style="margin-top:20px" data-action="focus-start">Start</button>';
+}
+
+function renderFocusRunningOverlay(){
+  return '<button class="overlay-close tap-target" data-action="focus-end-early" aria-label="End early"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>'+
+    '<div class="focus-running">'+
+      '<div class="ring-wrap breathing-ring"><div class="ring-inner"></div></div>'+
+      '<div id="focus-countdown">'+formatMMSS(focusTimer?focusTimer.remainingSec:0)+'</div>'+
+      '<div class="focus-hint">You only need to focus until this timer ends.</div>'+
+    '</div>';
+}
+
+function renderFocusRecapOverlay(){
+  const d=state.overlayData||{};
+  return closeBtn('focus-recap-done')+'<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;text-align:center;">'+
+    renderCompanionSVG(companionInfo(state.companion.totalXP).level,{size:100})+
+    '<div class="overlay-title">Nice focus.</div>'+
+    '<div class="celebrate-xp">+'+(d.xp||0)+' XP</div>'+
+    '<input id="focus-note-input" class="body-text" style="width:100%;background:var(--surface);border-radius:var(--r-btn);padding:14px;border:none;color:var(--text)" placeholder="What did you work on? (optional)">'+
+    '<button class="btn-primary" data-action="focus-recap-done">Done</button>'+
+  '</div>';
+}
+
+function renderRescueStep1(){
+  return '<div class="rescue-step">'+
+    '<div class="ring-wrap breathing-ring" style="width:140px;height:140px"><div class="ring-inner" style="width:110px;height:110px"></div></div>'+
+    '<div class="rescue-msg">That\'s okay. You don\'t have to be ready.<br>You just have to breathe.</div>'+
+    '<button class="btn-secondary" data-action="rescue-to-step2">Continue</button>'+
+  '</div>';
+}
+function renderRescueStep2(){
+  return closeBtn()+'<div class="overlay-title">Choose the smallest possible action</div>'+
+    '<div class="tile-grid" style="flex:1;align-content:center">'+RESCUE_ACTIONS.map(a=>'<button class="tile-btn" data-action="rescue-pick" data-domain="'+a.domain+'" data-label="'+escapeHtml(a.label)+'"><span class="t-emoji">'+a.emoji+'</span>'+escapeHtml(a.label)+'</button>').join('')+'</div>';
+}
+function renderRescueStep3(){
+  return '<div class="rescue-step">'+
+    '<div class="burst-circle celebrate-burst" style="background:var(--mint)"></div>'+
+    '<div class="rescue-msg" style="z-index:1">You did it. That counts.<br>That\'s real.</div>'+
+    '<div class="celebrate-xp" style="z-index:1">+10 XP</div>'+
+    '<button class="btn-primary" data-action="overlay-close" style="z-index:1">Done</button>'+
+  '</div>';
+}
+
+function renderRandomActionOverlay(){
+  const pick=state.ui.randomActionPick;
+  if(!pick) return '<p class="body-text">Loading...</p>';
+  return closeBtn()+'<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;text-align:center;">'+
+    '<div class="label">'+escapeHtml(state.profile.settings.domainLabels[pick.domain])+'</div>'+
+    '<div class="overlay-title" style="margin:0">'+escapeHtml(pick.label)+'</div>'+
+    '<button class="btn-primary" data-action="random-action-do">Do it</button>'+
+    '<div class="secondary-row" style="width:100%">'+
+      '<button class="btn-secondary" data-action="random-action-skip">Skip</button>'+
+      '<button class="btn-secondary" data-action="random-action-done-already">I already did this</button>'+
+    '</div>'+
+  '</div>';
+}
+
+function renderReflection1Overlay(){
+  const sel=state.ui.reflectionHelpers||[];
+  return closeBtn()+'<div class="overlay-title">What helped you today?</div>'+
+    '<div class="tile-grid" style="flex:1;align-content:start;overflow-y:auto">'+
+    REFLECTION_HELPERS.map(h=>'<button class="tile-btn" data-action="reflection-toggle" data-helper="'+escapeHtml(h)+'" style="'+(sel.indexOf(h)>=0?'outline:2px solid var(--mint)':'')+'">'+escapeHtml(h)+'</button>').join('')+
+    '</div>'+
+    '<button class="btn-primary" style="margin-top:16px" data-action="reflection-next">Next</button>';
+}
+function renderReflection2Overlay(){
+  return closeBtn()+'<div class="overlay-title">One word about today?</div>'+
+    '<div class="overlay-sub">Optional.</div>'+
+    '<input id="reflection-note-input" class="body-text" style="background:var(--surface);border-radius:var(--r-btn);padding:14px;border:none;color:var(--text);width:100%" placeholder="One word (optional)">'+
+    '<button class="btn-primary" style="margin-top:16px" data-action="reflection-save">Save</button>';
+}
+
+function renderCompanionSVG(level,opts){
+  opts=opts||{};
+  const size=opts.size||96;
+  const stageIdx=level<=4?1:level<=9?2:level<=19?3:level<=34?4:level<=49?5:6;
+  const glowOpacity=[0.18,0.24,0.30,0.36,0.44,0.52][stageIdx-1];
+  const coreR=12+stageIdx*2.5;
+  const gradId='cg'+stageIdx+Math.floor(Math.random()*1e6);
+  let extras='';
+  if(stageIdx>=3) extras+='<path d="M48 16 C 36 32, 30 46, 40 60 C 45 67, 58 67, 62 60 C 70 46, 58 34, 53 22 Z" fill="url(#'+gradId+')" opacity="0.85"/>';
+  if(stageIdx>=5) extras+='<circle cx="20" cy="28" r="3" fill="var(--amber)" opacity="0.85"/><circle cx="78" cy="24" r="2.5" fill="var(--coral)" opacity="0.75"/>';
+  if(stageIdx>=6) extras+='<circle cx="80" cy="62" r="3" fill="var(--violet)" opacity="0.85"/><circle cx="14" cy="60" r="2.5" fill="var(--mint)" opacity="0.75"/>';
+  const reactCls=state.ui.companionReaction?(' react-'+state.ui.companionReaction):'';
+  return '<svg viewBox="0 0 96 96" width="'+size+'" height="'+size+'" class="companion-art companion-idle'+reactCls+'">'+
+    '<defs><radialGradient id="'+gradId+'" cx="50%" cy="40%" r="60%">'+
+      '<stop offset="0%" stop-color="#fff3d6"/><stop offset="45%" stop-color="var(--amber)"/><stop offset="100%" stop-color="var(--coral)"/>'+
+    '</radialGradient></defs>'+
+    '<circle cx="48" cy="48" r="42" fill="var(--amber)" opacity="'+glowOpacity+'"/>'+
+    '<circle cx="48" cy="50" r="'+coreR+'" fill="url(#'+gradId+')"/>'+
+    extras+
+  '</svg>';
+}
+
+function renderMomentumHeader(){
+  const c=companionInfo(state.companion.totalXP);
+  const score=state.momentum.score;
+  const label=momentumLabel(score);
+  const name=state.profile.companionName||'Spark';
+  const hour=new Date().getHours();
+  const greet=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
+  const energyTag=state.energyToday?ENERGY_LEVELS.find(e=>e.key===state.energyToday.level):null;
+  return '<div class="home-header">'+
+    renderCompanionSVG(c.level,{size:96})+
+    '<div class="momentum-label">'+label+'</div>'+
+    '<div class="momentum-track"><div class="momentum-fill" style="width:'+score+'%"></div></div>'+
+    '<div class="engagement-bar" id="engagement-bar"></div>'+
+    '<div class="greeting">'+greet+', '+name+' is level '+c.level+(energyTag?' &middot; '+energyTag.emoji+' '+energyTag.label:'')+'</div>'+
+  '</div>';
+}
+
+function renderMissionCard(m){
+  const tinyHidden=state.profile.settings.tinyVersionDisplay==='longpress';
+  const domLabel=state.profile.settings.domainLabels[m.domain]||m.domain;
+  const done=m.status==='done'||m.status==='doneTiny';
+  return '<div class="card mission-card'+(done?' done':'')+'" data-mission-id="'+m.id+'">'+
+    '<div>'+
+      '<span class="domain-dot" style="background:'+DOMAIN_COLORS[m.domain]+'"></span>'+
+      '<span class="label">'+escapeHtml(domLabel)+' &middot; +'+m.xpReward+' XP</span>'+
+      '<div class="mission-title">'+escapeHtml(m.title)+'</div>'+
+      '<div class="mission-tiny'+(tinyHidden?' hidden-tiny':'')+'" data-tiny-for="'+m.id+'">Tiny: '+escapeHtml(m.tinyVersion)+'</div>'+
+    '</div>'+
+    (done?'<span class="label" style="color:var(--mint)">'+(m.status==='doneTiny'?'Tiny win logged':'Done')+'</span>':
+      '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">'+
+        '<button class="mission-do-btn" data-action="mission-complete" data-mission-id="'+m.id+'" data-tiny="0">Do It</button>'+
+        '<button class="chip-btn" data-action="mission-complete" data-mission-id="'+m.id+'" data-tiny="1" style="padding:4px 10px;font-size:11px;min-height:28px">Tiny win</button>'+
+      '</div>')+
+  '</div>'+
+  (!done&&tinyHidden?'<button class="chip-btn" style="margin:-4px 0 10px 4px" data-action="mission-show-tiny" data-mission-id="'+m.id+'">Show tiny version</button>':'');
+}
+
+function renderDomainBars(){
+  const labels=state.profile.settings.domainLabels;
+  const max=Math.max(20,...DOMAINS.map(d=>state.domainXP[d]||0));
+  return '<div class="domain-bars">'+DOMAINS.map(d=>{
+    const v=state.domainXP[d]||0;
+    const pct=clamp(Math.round((v/max)*100),4,100);
+    return '<div class="domain-bar-item"><div class="domain-bar-track"><div class="domain-bar-fill" style="width:'+pct+'%;background:'+DOMAIN_COLORS[d]+'"></div></div><span class="domain-bar-label">'+escapeHtml(labels[d])+'</span></div>';
+  }).join('')+'</div>';
+}
+
+function renderHome(){
+  const missions=state.missionsToday;
+  return renderMomentumHeader()+
+    '<span class="label section-label">Today\'s Missions</span>'+
+    (missions.length?missions.map(renderMissionCard).join(''):'<div class="card body-text" style="color:var(--text-secondary)">No missions yet today.</div>')+
+    '<div class="tiny-win-wrap"><button class="btn-primary" data-action="open-tinywin">I DID SOMETHING</button></div>'+
+    '<div class="secondary-row">'+
+      '<button class="btn-secondary" data-action="open-focus-setup">⏱ Focus Sprint</button>'+
+      '<button class="btn-secondary" data-action="open-rescue">🆘 I Can\'t Start</button>'+
+    '</div>'+
+    '<div class="chip-row">'+
+      '<button class="chip-btn" data-action="open-random-action">🎲 Tell Me What To Do</button>'+
+      '<button class="chip-btn" data-action="open-wheel">🎡 Wheel of Momentum</button>'+
+      '<button class="chip-btn" data-action="open-bodydouble">🤫 Body Double</button>'+
+    '</div>'+
+    renderDomainBars();
+}
+function renderXPBreakdown(){
+  const total=DOMAINS.reduce((s,d)=>s+(state.domainXP[d]||0),0)||1;
+  return '<div class="card">'+DOMAINS.map(d=>{
+    const v=state.domainXP[d]||0; const pct=Math.round(v/total*100);
+    return '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'+
+      '<span class="body-text">'+escapeHtml(state.profile.settings.domainLabels[d])+'</span>'+
+      '<span class="label" style="color:'+DOMAIN_COLORS[d]+'">'+v+' XP &middot; '+pct+'%</span>'+
+    '</div>';
+  }).join('')+'</div>';
+}
+
+function renderAchievementGallery(){
+  const have=new Set(state.achievements.map(a=>a.key));
+  return '<div class="achv-grid">'+ACHIEVEMENTS.map(a=>{
+    const unlocked=have.has(a.key);
+    return '<div class="achv-tile" style="'+(unlocked?'':'opacity:.4')+'"><span style="font-size:24px">'+(unlocked?'🏆':'❔')+'</span><span>'+(unlocked?escapeHtml(a.label):'???')+'</span></div>';
+  }).join('')+'</div>';
+}
+
+function renderProgress(){
+  return '<span class="label section-label" style="margin-top:0">This Week</span>'+
+    '<button class="btn-secondary" data-action="open-reflection" style="margin-bottom:16px;width:100%">📝 Wrap Up Day</button>'+
+    '<div class="card" id="insights-card"><p class="body-text" style="color:var(--text-secondary)">Loading insights...</p></div>'+
+    '<span class="label section-label">Momentum Heatmap</span>'+
+    '<div class="card"><div id="heatmap-grid" class="heatmap-grid"></div></div>'+
+    '<span class="label section-label">XP by Domain</span>'+
+    renderXPBreakdown()+
+    '<span class="label section-label">Achievements</span>'+
+    renderAchievementGallery();
+}
+
+async function populateProgressExtras(){
+  const insightsEl=document.getElementById('insights-card');
+  if(insightsEl){
+    const insights=await MomentumAI.generateWeeklyInsight();
+    insightsEl.innerHTML=insights.map(t=>'<div class="insight-row"><span class="insight-dot"></span><span class="body-text">'+escapeHtml(t)+'</span></div>').join('');
+  }
+  const gridEl=document.getElementById('heatmap-grid');
+  if(gridEl){
+    const cells=await getHeatmapData(8);
+    gridEl.innerHTML=cells.map(c=>'<div class="heat-cell" style="opacity:'+(c.count?Math.min(1,0.25+c.count*0.25):0.12)+'" title="'+c.date+'"></div>').join('');
+  }
+}
+function renderBossCard(b){
+  const total=b.stages.length, hpPct=Math.round(((total-b.currentStage)/total)*100);
+  return '<div class="card tap-target" style="margin-bottom:10px;display:block;width:100%;text-align:left" data-action="open-boss-detail" data-boss-id="'+b.id+'">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'+
+      '<span class="mission-title">'+(b.completed?'🏆 ':'⚔️ ')+escapeHtml(b.title)+'</span>'+
+      '<span class="label">'+b.currentStage+'/'+total+'</span>'+
+    '</div>'+
+    '<div class="momentum-track" style="max-width:none"><div class="momentum-fill" style="width:'+hpPct+'%;background:linear-gradient(90deg,var(--coral),var(--violet))"></div></div>'+
+  '</div>';
+}
+function renderInboxItem(item){
+  const tagEmoji={idea:'💡',task:'✅',remember:'🧠',vent:'😤'}[item.type]||'📝';
+  return '<div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">'+
+    '<div><span class="label">'+tagEmoji+' '+item.type+(item.domain?' &middot; '+escapeHtml(state.profile.settings.domainLabels[item.domain]):'')+'</span>'+
+    '<div class="body-text">'+escapeHtml(item.text||'(voice note)')+'</div></div>'+
+    '<button class="chip-btn" data-action="inbox-process" data-item-id="'+item.id+'">Done</button>'+
+  '</div>';
+}
+
+function renderInbox(){
+  const unprocessed=state.inbox.filter(i=>!i.processed);
+  const active=state.bossBattles.filter(b=>!b.completed);
+  const completed=state.bossBattles.filter(b=>b.completed);
+  return '<span class="label section-label" style="margin-top:0">Boss Battles</span>'+
+    (active.length?active.map(renderBossCard).join(''):'<div class="card body-text" style="color:var(--text-secondary)">No active boss battles.</div>')+
+    (active.length<3?'<button class="btn-secondary" style="width:100%;margin-top:10px" data-action="open-boss-create">+ New Boss Battle</button>':'<p class="label" style="text-align:center;margin-top:8px">Max 3 active — finish one to start another.</p>')+
+    (completed.length?'<span class="label section-label">Defeated</span>'+completed.map(renderBossCard).join(''):'')+
+    '<span class="label section-label">Inbox</span>'+
+    (unprocessed.length?unprocessed.map(renderInboxItem).join(''):'<div class="card body-text" style="color:var(--text-secondary)">Nothing captured yet. Tap the + button anytime.</div>');
+}
+
+function renderCaptureOverlay(){
+  const tag=state.ui.captureTag||'idea';
+  const dom=state.ui.captureDomain||null;
+  const hasRecorder=!!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+  return closeBtn()+'<div class="overlay-title">Quick Capture</div>'+
+    '<textarea id="capture-text-input" class="body-text" style="background:var(--surface);border-radius:var(--r-btn);padding:14px;border:none;color:var(--text);width:100%;min-height:90px;resize:none" placeholder="Type it. Sort it later.">'+escapeHtml(state.ui.captureText||'')+'</textarea>'+
+    (hasRecorder?'<button class="chip-btn" data-action="capture-record-toggle" style="margin-top:10px">'+(state.ui.recording?'⏹ Stop recording':'🎙 Record a voice note')+'</button>':'')+
+    (state.ui.captureVoiceBlobUrl?'<audio controls src="'+state.ui.captureVoiceBlobUrl+'" style="width:100%;margin-top:10px"></audio>':'')+
+    '<div class="label section-label">Tag</div>'+
+    '<div class="chip-row" style="justify-content:flex-start">'+CAPTURE_TAGS.map(t=>'<button class="chip-btn" data-action="capture-pick-tag" data-tag="'+t+'" style="'+(tag===t?'outline:2px solid var(--coral)':'')+'">'+t+'</button>').join('')+'</div>'+
+    '<div class="label section-label">Domain (optional)</div>'+
+    '<div class="chip-row" style="justify-content:flex-start">'+DOMAINS.map(d=>'<button class="chip-btn" data-action="capture-pick-domain" data-domain="'+d+'" style="'+(dom===d?'outline:2px solid var(--violet)':'')+'">'+escapeHtml(state.profile.settings.domainLabels[d])+'</button>').join('')+'</div>'+
+    '<button class="btn-primary" style="margin-top:16px" data-action="capture-save">Save</button>';
+}
+
+function renderBossCreateOverlay(){
+  const dom=state.ui.bossDomain||null;
+  return closeBtn()+'<div class="overlay-title">New Boss Battle</div>'+
+    '<input id="boss-title-input" class="body-text" style="background:var(--surface);border-radius:var(--r-btn);padding:14px;border:none;color:var(--text);width:100%;margin-bottom:14px" placeholder="Name it, e.g. Launch Landing Page" value="'+escapeHtml(state.ui.bossTitle||'')+'">'+
+    '<div class="tile-grid">'+DOMAINS.map(d=>'<button class="tile-btn" data-action="boss-pick-domain" data-domain="'+d+'" style="'+(dom===d?'outline:2px solid var(--coral)':'')+'">'+escapeHtml(state.profile.settings.domainLabels[d])+'</button>').join('')+'</div>'+
+    '<button class="btn-primary" style="margin-top:20px" data-action="boss-create-submit">Create</button>';
+}
+
+function renderBossDetailOverlay(){
+  const boss=state.bossBattles.find(b=>b.id===state.overlayData.bossId);
+  if(!boss) return closeBtn()+'<p class="body-text">Not found.</p>';
+  const total=boss.stages.length;
+  const hpPct=Math.round(((total-boss.currentStage)/total)*100);
+  return closeBtn()+'<div class="overlay-title">'+escapeHtml(boss.title)+'</div>'+
+    '<div class="label" style="text-align:center;margin-bottom:6px">'+escapeHtml(state.profile.settings.domainLabels[boss.domain])+'</div>'+
+    '<div class="momentum-track" style="max-width:none;margin:0 0 20px"><div class="momentum-fill" style="width:'+hpPct+'%;background:linear-gradient(90deg,var(--coral),var(--violet))"></div></div>'+
+    boss.stages.map((s,i)=>{
+      const done=i<boss.currentStage;
+      const isCurrent=i===boss.currentStage&&!boss.completed;
+      return '<div class="card mission-card'+(done?' done':'')+'" style="margin-bottom:8px">'+
+        '<div><div class="mission-title">'+(i+1)+'. '+escapeHtml(s.name)+'</div>'+
+        (isCurrent?'<div class="mission-tiny">Tiny: '+escapeHtml(s.tinyVersion)+'</div>':'')+'</div>'+
+        (done?'<span class="label" style="color:var(--mint)">Done</span>':
+          isCurrent?'<button class="mission-do-btn" data-action="boss-advance" data-boss-id="'+boss.id+'">Advance</button>':'')+
+      '</div>';
+    }).join('')+
+    (boss.completed?'<div class="celebrate-xp" style="text-align:center;margin-top:10px">🏆 Defeated!</div>':'');
+}
+
+function renderBodyDoubleSetupOverlay(){
+  const mode=state.ui.bdMode||'quiet';
+  const dur=state.ui.bdDuration||25;
+  const modes=[{key:'quiet',label:'🤫 Quiet Companion'},{key:'coach',label:'💬 Coach'},{key:'cheerleader',label:'🎉 Cheerleader'}];
+  return closeBtn()+'<div class="overlay-title">Body Double Session</div>'+
+    '<div class="overlay-sub">Pick a companion mode.</div>'+
+    '<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">'+modes.map(m=>'<button class="btn-secondary" data-action="bd-pick-mode" data-mode="'+m.key+'" style="'+(mode===m.key?'background:var(--violet);color:#fff':'')+'">'+m.label+'</button>').join('')+'</div>'+
+    '<div class="focus-setup-opts">'+FOCUS_DURATIONS.map(m=>'<button class="dur-btn'+(m===dur?' selected':'')+'" data-action="bd-pick-duration" data-min="'+m+'">'+m+' min</button>').join('')+'</div>'+
+    '<button class="btn-primary" style="margin-top:20px" data-action="bd-start">Start</button>';
+}
+
+function bdStatusMessage(mode){
+  if(mode==='coach') return 'Still here with you. Keep going at your own pace.';
+  if(mode==='cheerleader') return 'You\'re doing it! 🎉 Keep that momentum!';
+  return 'Just here with you. No pressure.';
+}
+
+function renderBodyDoubleRunningOverlay(){
+  const mode=bdTimer?bdTimer.mode:'quiet';
+  return '<button class="overlay-close tap-target" data-action="bd-end-early" aria-label="End early"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>'+
+    '<div class="focus-running">'+
+      renderCompanionSVG(companionInfo(state.companion.totalXP).level,{size:90})+
+      '<div class="ring-wrap breathing-ring" style="width:180px;height:180px"><div class="ring-inner" style="width:150px;height:150px"></div></div>'+
+      '<div id="focus-countdown">'+formatMMSS(bdTimer?bdTimer.remainingSec:0)+'</div>'+
+      '<div id="bd-status" class="focus-hint">'+bdStatusMessage(mode)+'</div>'+
+    '</div>';
+}
+
+function renderWheelOverlay(){
+  const result=state.ui.wheelResult;
+  const rot=state.ui.wheelRotation||0;
+  const n=WHEEL_SEGMENTS.length;
+  const gradientStops=WHEEL_SEGMENTS.map((s,i)=>WHEEL_COLORS[s]+' '+(i*360/n)+'deg '+((i+1)*360/n)+'deg').join(',');
+  return closeBtn()+'<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;">'+
+    '<div class="overlay-title" style="margin:0">Wheel of Momentum</div>'+
+    '<div style="position:relative;width:240px;height:240px;">'+
+      '<div style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:16px solid var(--cream);z-index:2;"></div>'+
+      '<div id="wheel-disc" style="width:240px;height:240px;border-radius:50%;background:conic-gradient('+gradientStops+');transform:rotate('+rot+'deg);border:4px solid var(--surface);"></div>'+
+    '</div>'+
+    (result?
+      '<div class="card" style="width:100%;text-align:center">'+
+        '<div class="label">'+(result.domain==='surprise'?'Surprise':escapeHtml(state.profile.settings.domainLabels[result.domain]))+'</div>'+
+        '<div class="body-text" style="font-weight:700;margin:6px 0">'+escapeHtml(result.label)+'</div>'+
+        '<button class="btn-primary" data-action="wheel-do" style="margin-top:8px">Do it</button>'+
+      '</div>'
+    :'<button class="btn-primary" data-action="wheel-spin" style="width:200px">Spin</button>')+
+  '</div>';
+}
+
+function renderSettingsOverlay(){
+  const s=state.profile.settings;
+  return closeBtn()+'<div class="overlay-title">Settings</div>'+
+    '<div style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:22px;padding-bottom:20px">'+
+
+    '<div class="settings-section"><div class="label section-label" style="margin-top:0">Companion name</div>'+
+    '<input id="settings-companion-name" class="body-text" style="background:var(--surface);border-radius:var(--r-btn);padding:14px;border:none;color:var(--text);width:100%" value="'+escapeHtml(state.profile.companionName||'')+'"></div>'+
+
+    '<div class="settings-section"><div class="label section-label">Energy calibration</div>'+
+    '<div class="secondary-row">'+
+      [[-1,'Fewer'],[0,'Normal'],[1,'More']].map(p=>'<button class="btn-secondary" data-action="settings-calibration" data-val="'+p[0]+'" style="'+(s.energyCalibration===p[0]?'background:var(--violet);color:#fff':'')+'">'+p[1]+'</button>').join('')+
+    '</div></div>'+
+
+    '<div class="settings-section"><div class="label section-label">Tiny version display</div>'+
+    '<div class="secondary-row">'+
+      '<button class="btn-secondary" data-action="settings-tiny-display" data-val="always" style="'+(s.tinyVersionDisplay==='always'?'background:var(--violet);color:#fff':'')+'">Always visible</button>'+
+      '<button class="btn-secondary" data-action="settings-tiny-display" data-val="longpress" style="'+(s.tinyVersionDisplay==='longpress'?'background:var(--violet);color:#fff':'')+'">Tap to reveal</button>'+
+    '</div></div>'+
+
+    '<div class="settings-section"><div class="label section-label">Nudges on open</div>'+
+    '<div class="secondary-row">'+
+      ['off','normal','frequent'].map(v=>'<button class="btn-secondary" data-action="settings-nudge" data-val="'+v+'" style="'+(s.nudgeFrequency===v?'background:var(--violet);color:#fff':'')+'">'+v+'</button>').join('')+
+    '</div></div>'+
+
+    '<div class="toggle-row"><span class="body-text">Reduced motion</span>'+
+    '<button class="chip-btn" data-action="settings-toggle-motion">'+(s.reducedMotion?'On':'Off')+'</button></div>'+
+
+    '<div class="settings-section"><div class="label section-label">Domain names</div>'+
+    DOMAINS.map(d=>'<input class="body-text" data-domain-label-input="'+d+'" style="background:var(--surface);border-radius:var(--r-btn);padding:12px;border:none;color:var(--text);width:100%;margin-bottom:8px" value="'+escapeHtml(s.domainLabels[d])+'">').join('')+
+    '</div>'+
+
+    '<button class="btn-primary" data-action="settings-save">Save Name &amp; Domain Labels</button>'+
+    '<button class="btn-secondary" data-action="settings-export" style="width:100%">⬇ Export data (JSON)</button>'+
+    '<button class="btn-secondary" style="width:100%;color:var(--coral)" data-action="settings-reset-1">Reset everything</button>'+
+    '</div>';
+}
+
+function renderResetConfirm1(){
+  return closeBtn()+'<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center">'+
+    '<div class="overlay-title">Start fresh?</div>'+
+    '<div class="body-text" style="max-width:280px">This clears all your missions, XP, and history on this device. Your companion starts over with you.</div>'+
+    '<button class="btn-secondary" data-action="settings-reset-2">Yes, start fresh</button>'+
+    '<button class="chip-btn" data-action="overlay-close">Never mind</button>'+
+  '</div>';
+}
+function renderResetConfirm2(){
+  return closeBtn()+'<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center">'+
+    '<div class="overlay-title">Really start fresh?</div>'+
+    '<div class="body-text" style="max-width:280px">This can\'t be undone.</div>'+
+    '<button class="btn-primary" data-action="settings-reset-confirm">Yes, I\'m sure</button>'+
+    '<button class="chip-btn" data-action="overlay-close">Never mind</button>'+
+  '</div>';
+}
+
+function toast(msg){
+  const root=document.getElementById('toast-root');
+  const el=document.createElement('div'); el.className='toast'; el.textContent=msg;
+  root.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity 300ms ease-out'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); },2200);
+}
+
+// ===== SECTION: EVENTS (click delegation) =====
+let focusTimer=null;
+let mediaRecorder=null, mediaChunks=[];
+
+function triggerCompanionReaction(type){
+  state.ui.companionReaction=type;
+  setTimeout(()=>{ state.ui.companionReaction=null; if(!state.overlay&&state.activeTab==='home') render(); },700);
+}
+
+document.addEventListener('click',(e)=>{
+  const el=e.target.closest('[data-action]');
+  if(!el) return;
+  const action=el.dataset.action;
+  if(action==='set-tab'){ state.activeTab=el.dataset.tab; render(); return; }
+  handleAction(action,el.dataset).catch(err=>console.error(err));
+});
+
+document.addEventListener('input',(e)=>{
+  const id=e.target.id;
+  if(id==='capture-text-input') state.ui.captureText=e.target.value;
+  else if(id==='boss-title-input') state.ui.bossTitle=e.target.value;
+  else if(id==='tiny-custom-input') state.ui.tinyWinCustomText=e.target.value;
+});
+
+async function handleAction(action,ds){
+  switch(action){
+    case 'overlay-close':
+      state.overlay=null; state.overlayData={}; state.ui.tinyWinCustom=false; render(); break;
+    case 'open-tinywin':
+      state.overlay='tinywin'; state.ui.tinyWinCustom=false; state.ui.tinyWinCustomText=''; render(); break;
+    case 'open-focus-setup':
+      state.overlay='focus-setup'; state.ui.focusDuration=state.ui.focusDuration||25; render(); break;
+    case 'open-rescue':
+      state.overlay='rescue-1'; render(); break;
+    case 'open-random-action':{
+      const pick=await MomentumAI.suggestRescueAction(null,state.domainXP);
+      state.ui.randomActionPick=pick; state.overlay='random-action'; render();
+      break;
+    }
+    case 'mission-show-tiny':{
+      const elTiny=document.querySelector('[data-tiny-for="'+ds.missionId+'"]');
+      if(elTiny) elTiny.classList.remove('hidden-tiny');
+      break;
+    }
+    case 'mission-complete':
+      await completeMission(ds.missionId, ds.tiny==='1'); break;
+    case 'checkin-pick':
+      await submitCheckin(ds.level); break;
+    case 'tinywin-pick':
+      await submitTinyWin(ds.domain||null, ds.label); break;
+    case 'tinywin-custom-domain':
+      state.ui.tinyWinCustomDomain=ds.domain; render(); break;
+    case 'tinywin-custom-submit':{
+      const text=state.ui.tinyWinCustomText||'';
+      if(!text.trim()) break;
+      state.ui.tinyWinCustom=false; state.ui.tinyWinCustomText='';
+      await submitTinyWin(state.ui.tinyWinCustomDomain||null, text.trim());
+      break;
+    }
+    case 'recovery-pick':
+      await submitRecoveryAction(ds.domain,ds.label); break;
+    case 'recovery-skip':
+      await afterRecovery(); break;
+    case 'focus-pick-duration':
+      state.ui.focusDuration=parseInt(ds.min,10); render(); break;
+    case 'focus-pick-domain':
+      state.ui.focusDomain=ds.domain; render(); break;
+    case 'focus-start':
+      startFocusSprint(); break;
+    case 'focus-end-early':
+      stopFocusTimer(); state.overlay=null; render(); break;
+    case 'focus-recap-done':
+      state.overlay=null; state.overlayData={}; render(); break;
+    case 'rescue-to-step2':
+      state.overlay='rescue-2'; render(); break;
+    case 'rescue-pick':
+      await submitRescue(ds.domain,ds.label); break;
+    case 'random-action-do': case 'random-action-done-already':
+      await submitRandomAction(); break;
+    case 'random-action-skip':{
+      const prev=state.ui.randomActionPick;
+      const pick=await MomentumAI.suggestRescueAction(null,state.domainXP,prev?prev.label:null);
+      state.ui.randomActionPick=pick; render();
+      break;
+    }
+    case 'open-reflection':
+      state.ui.reflectionHelpers=[]; state.overlay='reflection-1'; render(); break;
+    case 'reflection-toggle':{
+      state.ui.reflectionHelpers=state.ui.reflectionHelpers||[];
+      const i=state.ui.reflectionHelpers.indexOf(ds.helper);
+      if(i>=0) state.ui.reflectionHelpers.splice(i,1); else state.ui.reflectionHelpers.push(ds.helper);
+      render(); break;
+    }
+    case 'reflection-next':
+      state.overlay='reflection-2'; render(); break;
+    case 'reflection-save':
+      await saveReflection(); break;
+    case 'open-capture':
+      state.ui.captureTag='idea'; state.ui.captureDomain=null; state.ui.captureVoiceBlob=null; state.ui.captureVoiceBlobUrl=null; state.ui.captureText='';
+      state.overlay='capture'; render(); break;
+    case 'capture-pick-tag':
+      state.ui.captureTag=ds.tag; render(); break;
+    case 'capture-pick-domain':
+      state.ui.captureDomain=ds.domain; render(); break;
+    case 'capture-record-toggle':
+      await toggleCaptureRecording(); break;
+    case 'capture-save':
+      await submitCapture(); break;
+    case 'inbox-process':
+      await processInboxItem(ds.itemId); break;
+    case 'open-boss-create':{
+      const active=state.bossBattles.filter(b=>!b.completed);
+      if(active.length>=3) break;
+      state.ui.bossDomain=null; state.ui.bossTitle=''; state.overlay='boss-create'; render();
+      break;
+    }
+    case 'boss-pick-domain':
+      state.ui.bossDomain=ds.domain; render(); break;
+    case 'boss-create-submit':
+      await submitBossCreate(); break;
+    case 'open-boss-detail':
+      state.overlay='boss-detail'; state.overlayData={bossId:ds.bossId}; render(); break;
+    case 'boss-advance':
+      await advanceBoss(ds.bossId); break;
+    case 'open-bodydouble':
+      state.ui.bdMode=state.ui.bdMode||'quiet'; state.ui.bdDuration=state.ui.bdDuration||25;
+      state.overlay='bodydouble-setup'; render(); break;
+    case 'bd-pick-mode':
+      state.ui.bdMode=ds.mode; render(); break;
+    case 'bd-pick-duration':
+      state.ui.bdDuration=parseInt(ds.min,10); render(); break;
+    case 'bd-start':
+      startBodyDouble(); break;
+    case 'bd-end-early':
+      stopBodyDoubleTimer(); state.overlay=null; render(); break;
+    case 'open-wheel':
+      state.ui.wheelRotation=state.ui.wheelRotation||0; state.ui.wheelResult=null; state.overlay='wheel'; render(); break;
+    case 'wheel-spin':
+      spinWheel(); break;
+    case 'wheel-do':
+      await wheelDoAction(); break;
+    case 'open-settings':
+      state.overlay='settings'; render(); break;
+    case 'settings-calibration':
+      await updateProfileSettings({energyCalibration:parseInt(ds.val,10)}); render(); break;
+    case 'settings-tiny-display':
+      await updateProfileSettings({tinyVersionDisplay:ds.val}); render(); break;
+    case 'settings-nudge':
+      await updateProfileSettings({nudgeFrequency:ds.val}); render(); break;
+    case 'settings-toggle-motion':{
+      const newVal=!state.profile.settings.reducedMotion;
+      await updateProfileSettings({reducedMotion:newVal});
+      document.documentElement.classList.toggle('reduced-motion',newVal);
+      render(); break;
+    }
+    case 'settings-save':
+      await saveSettingsText(); break;
+    case 'settings-export':
+      await exportData(); break;
+    case 'settings-reset-1':
+      state.overlay='reset-confirm-1'; render(); break;
+    case 'settings-reset-2':
+      state.overlay='reset-confirm-2'; render(); break;
+    case 'settings-reset-confirm':
+      await resetEverything(); break;
+  }
+}
+
+async function updateProfileSettings(patch){
+  state.profile.settings=Object.assign({},state.profile.settings,patch);
+  await DB.put('profile',state.profile);
+}
+
+async function saveSettingsText(){
+  const name=(document.getElementById('settings-companion-name')||{}).value||'';
+  state.profile.companionName=name.trim()||state.profile.companionName;
+  const labels={};
+  DOMAINS.forEach((d)=>{
+    const el=document.querySelector('[data-domain-label-input="'+d+'"]');
+    labels[d]=(el&&el.value.trim())||DOMAIN_LABEL_DEFAULTS[d];
+  });
+  state.profile.settings.domainLabels=labels;
+  await DB.put('profile',state.profile);
+  toast('Saved.');
+  render();
+}
+
+async function exportData(){
+  const stores=['profile','companionState','domainXP','momentumState','energyLog','missions','events','bossBattles','achievements','reflections','inbox'];
+  const out={};
+  for(const s of stores) out[s]=await DB.getAll(s);
+  const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='momentum-quest-export-'+todayStr()+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+async function resetEverything(){
+  const db=await DB.open();
+  db.close();
+  await new Promise((resolve)=>{
+    const req=indexedDB.deleteDatabase(DB_NAME);
+    req.onsuccess=resolve; req.onerror=resolve; req.onblocked=resolve;
+  });
+  location.reload();
+}
+
+async function toggleCaptureRecording(){
+  if(state.ui.recording){ if(mediaRecorder) mediaRecorder.stop(); return; }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder=new MediaRecorder(stream);
+    mediaChunks=[];
+    mediaRecorder.ondataavailable=(e)=>mediaChunks.push(e.data);
+    mediaRecorder.onstop=()=>{
+      const blob=new Blob(mediaChunks,{type:'audio/webm'});
+      state.ui.captureVoiceBlob=blob;
+      state.ui.captureVoiceBlobUrl=URL.createObjectURL(blob);
+      state.ui.recording=false;
+      stream.getTracks().forEach(t=>t.stop());
+      render();
+    };
+    mediaRecorder.start();
+    state.ui.recording=true;
+    render();
+  }catch(err){ console.error(err); state.ui.recording=false; }
+}
+
+async function submitCapture(){
+  const text=state.ui.captureText||'';
+  if(!text.trim()&&!state.ui.captureVoiceBlob) return;
+  const item={ id:uid(), type:state.ui.captureTag||'idea', domain:state.ui.captureDomain||null, text:text.trim(), voiceBlob:state.ui.captureVoiceBlob||null, createdAt:Date.now(), processed:false };
+  await DB.put('inbox',item);
+  state.inbox=await DB.getAll('inbox');
+  state.ui.captureTag=null; state.ui.captureDomain=null; state.ui.captureVoiceBlob=null; state.ui.captureVoiceBlobUrl=null; state.ui.captureText='';
+  state.overlay=null;
+  render();
+}
+
+async function processInboxItem(itemId){
+  const item=state.inbox.find(i=>i.id===itemId);
+  if(!item) return;
+  item.processed=true;
+  await DB.put('inbox',item);
+  state.inbox=await DB.getAll('inbox');
+  render();
+}
+
+async function submitBossCreate(){
+  const title=state.ui.bossTitle||'';
+  if(!title.trim()) return;
+  const domain=state.ui.bossDomain||leastActiveDomain(state.domainXP);
+  const stages=await MomentumAI.breakdownBossBattle(title.trim(),domain);
+  const boss={id:uid(),title:title.trim(),domain,stages,currentStage:0,completed:false,completedAt:null,createdAt:Date.now()};
+  await DB.put('bossBattles',boss);
+  state.bossBattles=await DB.getAll('bossBattles');
+  state.ui.bossDomain=null; state.ui.bossTitle='';
+  state.overlay='boss-detail'; state.overlayData={bossId:boss.id};
+  render();
+}
+
+async function advanceBoss(bossId){
+  const boss=state.bossBattles.find(b=>b.id===bossId);
+  if(!boss||boss.completed) return;
+  boss.currentStage++;
+  const isFinal=boss.currentStage>=boss.stages.length;
+  if(isFinal){ boss.completed=true; boss.completedAt=Date.now(); }
+  await DB.put('bossBattles',boss);
+  state.bossBattles=await DB.getAll('bossBattles');
+  const xp=isFinal?XP.bossFinal:XP.bossStage;
+  await recordEvent({type:'boss',domain:boss.domain,label:boss.title,xpAwarded:xp,momentumDelta:isFinal?MOMENTUM_DELTA.bossFinal:MOMENTUM_DELTA.bossStage,meta:{bossId:bossId,stage:boss.currentStage,final:isFinal}});
+  await checkAchievements();
+  triggerCompanionReaction(isFinal?'grow':'bounce');
+  render();
+}
+
+let bdTimer=null;
+function startBodyDouble(){
+  const dur=state.ui.bdDuration||25, mode=state.ui.bdMode||'quiet';
+  bdTimer={ dur:dur, mode:mode, remainingSec:dur*60, totalSec:dur*60 };
+  state.overlay='bodydouble-running';
+  render();
+  bdTimer.intervalId=setInterval(tickBodyDouble,1000);
+}
+function tickBodyDouble(){
+  if(!bdTimer) return;
+  bdTimer.remainingSec--;
+  const cd=document.getElementById('focus-countdown'); if(cd) cd.textContent=formatMMSS(bdTimer.remainingSec);
+  if(bdTimer.mode!=='quiet'){
+    const frac=bdTimer.remainingSec/bdTimer.totalSec;
+    const statusEl=document.getElementById('bd-status');
+    if(statusEl){
+      if(frac<0.66&&frac>=0.33) statusEl.textContent=bdTimer.mode==='coach'?'Halfway-ish. You\'re still here — that\'s what matters.':'Look at you go! 🔥 Still moving!';
+      else if(frac<0.33) statusEl.textContent=bdTimer.mode==='coach'?'Almost there. Finish at your pace.':'So close! You\'ve got this! 🎉';
+    }
+  }
+  if(bdTimer.remainingSec<=0) completeBodyDouble();
+}
+function stopBodyDoubleTimer(){ if(bdTimer&&bdTimer.intervalId) clearInterval(bdTimer.intervalId); bdTimer=null; }
+async function completeBodyDouble(){
+  const dur=bdTimer.dur;
+  stopBodyDoubleTimer();
+  const xp=XP.bodyDouble+dur*XP.focusPerMin;
+  await recordEvent({type:'bodyDouble',domain:leastActiveDomain(state.domainXP),label:'Body double session',xpAwarded:xp,momentumDelta:MOMENTUM_DELTA.bodyDouble,meta:{duration:dur}});
+  await checkAchievements();
+  triggerCompanionReaction('grow');
+  state.overlayData={xp:xp}; state.overlay='focus-recap';
+  render();
+}
+
+function spinWheel(){
+  if(state.ui.wheelSpinning) return;
+  const n=WHEEL_SEGMENTS.length;
+  const idx=Math.floor(Math.random()*n);
+  const segAngle=360/n;
+  const targetCenter=idx*segAngle+segAngle/2;
+  const prev=state.ui.wheelRotation||0;
+  const base360=prev-(prev%360);
+  const finalRotation=base360+1800-targetCenter;
+  state.ui.wheelSpinning=true;
+  const disc=document.getElementById('wheel-disc');
+  if(disc){ disc.style.transition='transform 3s cubic-bezier(.12,.85,.18,1)'; disc.style.transform='rotate('+finalRotation+'deg)'; }
+  const spinBtn=document.querySelector('[data-action="wheel-spin"]'); if(spinBtn) spinBtn.disabled=true;
+  setTimeout(()=>{
+    const seg=WHEEL_SEGMENTS[idx];
+    let domain=seg,label;
+    if(seg==='surprise'){
+      domain=leastActiveDomain(state.domainXP);
+      const opts=RANDOM_ACTIONS.filter(a=>a.domain===domain);
+      label=(opts[0]||RANDOM_ACTIONS[0]).label;
+    } else {
+      const opts=RANDOM_ACTIONS.filter(a=>a.domain===domain);
+      label=(opts[Math.floor(Math.random()*opts.length)]||RANDOM_ACTIONS[0]).label;
+    }
+    state.ui.wheelRotation=finalRotation; state.ui.wheelResult={domain:domain,label:label}; state.ui.wheelSpinning=false;
+    render();
+  },3050);
+}
+async function wheelDoAction(){
+  const r=state.ui.wheelResult; if(!r) return;
+  await recordEvent({type:'tinyWin',domain:r.domain,label:r.label,xpAwarded:XP.randomAction,momentumDelta:MOMENTUM_DELTA.randomAction,meta:{fromWheel:true}});
+  await checkAchievements();
+  triggerCompanionReaction('bounce');
+  state.overlay='celebrate'; state.overlayData={domain:r.domain,xp:XP.randomAction,message:'You did something.'};
+  render();
+  setTimeout(()=>{ if(state.overlay==='celebrate'){ state.overlay=null; state.overlayData={}; render(); } },650);
+}
+
+async function saveReflection(){
+  const note=(document.getElementById('reflection-note-input')||{}).value||'';
+  const row={date:todayStr(),helpers:state.ui.reflectionHelpers||[],notes:note.trim()};
+  await DB.put('reflections',row);
+  await recordEvent({type:'reflection',domain:null,label:'Reflected',xpAwarded:XP.reflection,momentumDelta:MOMENTUM_DELTA.reflection,meta:{}});
+  await checkAchievements();
+  state.overlay=null; state.ui.reflectionHelpers=[];
+  render();
+}
+
+async function completeMission(missionId,tiny){
+  const m=state.missionsToday.find(x=>x.id===missionId);
+  if(!m||m.status!=='open') return;
+  m.status=tiny?'doneTiny':'done';
+  await DB.put('missions',m);
+  const xp=tiny?XP.missionTiny:m.xpReward;
+  await recordEvent({type:'mission',domain:m.domain,label:m.title,xpAwarded:xp,momentumDelta:tiny?MOMENTUM_DELTA.missionTiny:MOMENTUM_DELTA.missionFull,meta:{tiny:tiny,missionId:missionId}});
+  await checkAchievements();
+  triggerCompanionReaction('bounce');
+  state.overlayData={domain:m.domain,xp:xp,message:'You did something.'};
+  state.overlay='celebrate';
+  render();
+  setTimeout(()=>{ if(state.overlay==='celebrate'){ state.overlay=null; state.overlayData={}; render(); } },650);
+}
+
+async function submitCheckin(level){
+  const energyRow={date:todayStr(),level:level,setAt:Date.now()};
+  await DB.put('energyLog',energyRow);
+  state.energyToday=energyRow;
+  await recordEvent({type:'checkin',domain:null,label:'Checked in',xpAwarded:XP.checkin,momentumDelta:MOMENTUM_DELTA.checkin,meta:{level:level}});
+  const missions=await MomentumAI.generateMissions(level,state.domainXP);
+  for(const m of missions) await DB.put('missions',m);
+  state.missionsToday=missions;
+  await checkAchievements();
+  state.overlay=null;
+  render();
+}
+
+async function submitTinyWin(domain,label){
+  await recordEvent({type:'tinyWin',domain:domain,label:label,xpAwarded:XP.tinyWin,momentumDelta:MOMENTUM_DELTA.tinyWin,meta:{}});
+  await checkAchievements();
+  triggerCompanionReaction('bounce');
+  state.overlayData={domain:domain,xp:XP.tinyWin,message:'You did something.'};
+  state.overlay='celebrate';
+  render();
+  setTimeout(()=>{ if(state.overlay==='celebrate'){ state.overlay=null; state.overlayData={}; render(); } },650);
+}
+
+async function submitRecoveryAction(domain,label){
+  await recordEvent({type:'tinyWin',domain:domain,label:label,xpAwarded:XP.tinyWin,momentumDelta:MOMENTUM_DELTA.tinyWin,meta:{fromRecovery:true}});
+  await checkAchievements();
+  await afterRecovery();
+}
+async function afterRecovery(){
+  state.overlay=state.energyToday?null:'checkin';
+  render();
+}
+
+function startFocusSprint(){
+  const dur=state.ui.focusDuration||25;
+  const domain=state.ui.focusDomain||leastActiveDomain(state.domainXP);
+  focusTimer={ totalSec:dur*60, remainingSec:dur*60, domain:domain, dur:dur };
+  state.overlay='focus-running';
+  render();
+  focusTimer.intervalId=setInterval(tickFocusTimer,1000);
+}
+function tickFocusTimer(){
+  if(!focusTimer) return;
+  focusTimer.remainingSec--;
+  const elCd=document.getElementById('focus-countdown');
+  if(elCd) elCd.textContent=formatMMSS(focusTimer.remainingSec);
+  if(focusTimer.remainingSec<=0) completeFocusSprint();
+}
+function stopFocusTimer(){
+  if(focusTimer&&focusTimer.intervalId) clearInterval(focusTimer.intervalId);
+  focusTimer=null;
+}
+async function completeFocusSprint(){
+  const dur=focusTimer.dur, domain=focusTimer.domain;
+  stopFocusTimer();
+  const xp=dur*XP.focusPerMin;
+  await recordEvent({type:'focusSession',domain:domain,label:'Focus sprint',xpAwarded:xp,momentumDelta:MOMENTUM_DELTA.focusSession,meta:{duration:dur}});
+  await checkAchievements();
+  triggerCompanionReaction('grow');
+  state.overlayData={xp:xp,domain:domain};
+  state.overlay='focus-recap';
+  render();
+}
+
+async function submitRescue(domain,label){
+  await recordEvent({type:'rescue',domain:domain,label:label,xpAwarded:XP.rescue,momentumDelta:MOMENTUM_DELTA.rescue,meta:{}});
+  await checkAchievements();
+  state.overlay='rescue-3';
+  render();
+}
+
+async function submitRandomAction(){
+  const pick=state.ui.randomActionPick;
+  if(!pick) return;
+  await recordEvent({type:'tinyWin',domain:pick.domain,label:pick.label,xpAwarded:XP.randomAction,momentumDelta:MOMENTUM_DELTA.randomAction,meta:{fromRandom:true}});
+  await checkAchievements();
+  triggerCompanionReaction('bounce');
+  state.overlayData={domain:pick.domain,xp:XP.randomAction,message:'You did something.'};
+  state.overlay='celebrate';
+  render();
+  setTimeout(()=>{ if(state.overlay==='celebrate'){ state.overlay=null; state.overlayData={}; render(); } },650);
+}
+
+// ===== SECTION: BOOT =====
+async function boot(){
+  try{
+    let profile=await DB.get('profile','profile');
+    if(!profile){
+      profile={ id:'profile', name:'', companionName:'Spark', createdAt:Date.now(), lastSeenAt:Date.now(),
+        settings:{ energyCalibration:0, tinyVersionDisplay:'always', nudgeFrequency:'normal', reducedMotion:false, theme:'system', domainLabels:{...DOMAIN_LABEL_DEFAULTS} } };
+      await DB.put('profile',profile);
+      await DB.put('companionState',{id:'companion',totalXP:0});
+      await DB.put('domainXP',{id:'domainXP',work:0,health:0,family:0,venture:0});
+      await DB.put('momentumState',{id:'momentum',score:0,lastActivityAt:Date.now(),lastDecayCheckAt:Date.now()});
+    }
+    state.profile=profile;
+    state.companion=await DB.get('companionState','companion');
+    state.domainXP=await DB.get('domainXP','domainXP');
+    state.momentum=await DB.get('momentumState','momentum');
+    state.energyToday=await DB.get('energyLog',todayStr());
+    state.missionsToday=await DB.getAllByIndex('missions','date',todayStr());
+    state.achievements=await DB.getAll('achievements');
+    state.inbox=await DB.getAll('inbox');
+    state.bossBattles=await DB.getAll('bossBattles');
+    if(profile.settings.reducedMotion) document.documentElement.classList.add('reduced-motion');
+
+    const decayed=computeDecayedScore(state.momentum);
+    if(decayed.score!==state.momentum.score||decayed.lastDecayCheckAt!==state.momentum.lastDecayCheckAt){
+      state.momentum.score=decayed.score; state.momentum.lastDecayCheckAt=decayed.lastDecayCheckAt;
+      await DB.put('momentumState',state.momentum);
+    }
+    const hoursSince=(Date.now()-state.momentum.lastActivityAt)/36e5;
+    if(hoursSince>=48){
+      const gapDays=Math.floor(hoursSince/24);
+      await recordEvent({type:'recovery',domain:null,label:'Returned',xpAwarded:XP.recovery,momentumDelta:MOMENTUM_DELTA.recovery,meta:{gapDays:gapDays}});
+      await checkAchievements();
+      state.overlay='recovery'; state.overlayData={gapDays:gapDays};
+    } else if(!state.energyToday){
+      state.overlay='checkin';
+    }
+    profile.lastSeenAt=Date.now();
+    await DB.put('profile',profile);
+
+    render();
+  }catch(err){
+    document.getElementById('screen').innerHTML='<div class="card"><p class="body-text">Could not start: '+escapeHtml(err.message)+'</p></div>';
+    console.error(err);
+  }
+}
+
+window.__mq={ state, DB, render, checkAchievements, get S(){ return state; }, get focusTimer(){ return focusTimer; }, forceFinishFocus:function(){ if(focusTimer) focusTimer.remainingSec=0; tickFocusTimer(); }, get bdTimer(){ return bdTimer; }, forceFinishBD:function(){ if(bdTimer) bdTimer.remainingSec=0; tickBodyDouble(); } };
+
+boot();
+
+// ===== SECTION: SW REGISTRATION =====
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+
+})();
+</script>
+</body>
+</html>
